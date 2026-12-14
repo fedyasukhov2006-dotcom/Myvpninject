@@ -196,9 +196,9 @@ impl App {
         }
         self.status = format!("Добавлено серверов: {n}");
         if n > 0 { self.input.clear(); }
-        self.save();
+        self.save_servers();
     }
-    fn save(&self) { let _ = fs::write(dir().join("servers.txt"), self.servers.join("\n")); }
+    fn save_servers(&self) { let _ = fs::write(dir().join("servers.txt"), self.servers.join("\n")); }
     fn save_settings(&self) {
         let j = json!({"tun":self.tun,"bypass_ru":self.bypass_ru,"auto":self.auto,"sub":self.sub,"selected":self.selected});
         let _ = fs::write(dir().join("settings.json"), j.to_string());
@@ -307,7 +307,7 @@ impl eframe::App for App {
                 if ui.add_enabled(!on && !self.servers.is_empty(), egui::Button::new("Удалить выбранный")).clicked() {
                     self.servers.remove(self.selected);
                     self.selected = 0;
-                    self.save();
+                    self.save_servers();
                 }
             });
             ui.horizontal_wrapped(|ui| {
@@ -353,9 +353,13 @@ fn main() -> eframe::Result {
     };
     let j: Value = serde_json::from_str(&fs::read_to_string(dir().join("settings.json")).unwrap_or_default()).unwrap_or_default();
     let flag = |k: &str| j[k].as_bool().unwrap_or(false);
-    let mut app = App { servers, tun: flag("tun"), bypass_ru: flag("bypass_ru"), auto: flag("auto"),
-        sub: j["sub"].as_str().unwrap_or("").into(), selected: j["selected"].as_u64().unwrap_or(0) as usize,
-        ..Default::default() };
+    let mut app = App::default();
+    app.servers = servers;
+    app.tun = flag("tun");
+    app.bypass_ru = flag("bypass_ru");
+    app.auto = flag("auto");
+    app.sub = j["sub"].as_str().unwrap_or("").into();
+    app.selected = j["selected"].as_u64().unwrap_or(0) as usize;
     eframe::run_native("MyVPN", opts, Box::new(move |_| {
         if app.auto { app.status = match app.connect() { Ok(_) => "Подключено".into(), Err(e) => e }; }
         Ok(Box::new(app))
