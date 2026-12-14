@@ -1,0 +1,16 @@
+[package]
+name = "myvpn"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"
+url = "2"
+base64 = "0.22"
+percent-encoding = "2"
+ureq = "2"
+
+[profile.release]
+strip = true
+lto = true
